@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análise Psicométrica TRI – Simulado SAEP</title>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- SheetJS (0.18.5) para leitura de .xlsx, .xls e .csv -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Chart.js para gráficos interativos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .dropzone-active {
+      border-color: #0284c7 !important;
+      background-color: rgba(2, 132, 199, 0.08) !important;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Barra Superior -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-700 text-white flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm">
+          TRI
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">
+            Análise Psicométrica TRI – Simulado SAEP
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">
+            Modelo Logístico de 3 Parâmetros (3PL) • Estimação EAP [-3,5; +3,5] • Nota TRI Simulado SAEP (500 + 100·θ)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btnExportCSV"
+          type="button"
+          disabled
+          class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+          title="Exportar resultados consolidados em CSV"
+        >
+          Exportar CSV
+        </button>
+        <button
+          id="btnExportJSON"
+          type="button"
+          disabled
+          class="hidden md:inline-flex px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+          title="Exportar relatório completo em JSON"
+        >
+          JSON
+        </button>
+        <button
+          id="btnPrint"
+          type="button"
+          disabled
+          class="hidden sm:inline-flex px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+          title="Imprimir ou salvar como PDF"
+        >
+          Imprimir / PDF
+        </button>
+        <button
+          id="btnThemeToggle"
+          type="button"
+          class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+          aria-label="Alternar tema claro e escuro"
+          title="Alternar tema claro / escuro"
+        >
+          <span id="themeIcon" class="text-sm leading-none">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Banner de Notificações / Status -->
+    <div id="statusBanner" class="hidden rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3 no-print" role="status">
+      <div id="statusBannerText" class="font-medium whitespace-pre-line"></div>
+      <button id="btnCloseBanner" type="button" class="text-xs font-bold opacity-70 hover:opacity-100 px-1 cursor-pointer" aria-label="Fechar aviso">✕</button>
+    </div>
+
+    <!-- Seção 1: Upload Múltiplo à Prova de Falhas + Parâmetros TRI -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 no-print">
+      <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">
+              1. Upload Múltiplo de Turmas e Cursos (.xlsx, .xls, .csv)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Detecta automaticamente cabeçalhos, suporta arquivos HTML disfarçados de .xls, CSV/TSV e blocos por aluno sem deixar um arquivo interromper os demais.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnLoadSample"
+              type="button"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 hover:bg-brand-100 dark:hover:bg-brand-900 transition cursor-pointer"
+            >
+              Carregar Exemplo (2 Turmas)
+            </button>
+            <button
+              id="btnClearAll"
+              type="button"
+              disabled
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+            >
+              Limpar Tudo
+            </button>
+          </div>
+        </div>
+
+        <label
+          id="dropZone"
+          for="fileInput"
+          class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center cursor-pointer hover:border-brand-600 dark:hover:border-brand-400 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition"
+        >
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" multiple class="sr-only" />
+          <div class="w-11 h-11 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-300 flex items-center justify-center text-xl mb-2">
+            📂
+          </div>
+          <p class="text-sm font-semibold">
+            Arraste várias planilhas aqui ou <span class="text-brand-700 dark:text-brand-400 underline">clique para selecionar</span>
+          </p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Selecione quantas turmas e cursos quiser para ampliar a amostra de calibração dos itens do Simulado SAEP.
+          </p>
+        </label>
+
+        <!-- Relatório de Arquivos Carregados e Avisos Isolados -->
+        <div id="uploadedFilesContainer" class="mt-4 hidden space-y-2">
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Planilhas processadas na sessão (clique em ✕ para remover um arquivo):
+          </div>
+          <div id="uploadedFilesList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Parâmetros TRI -->
+      <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+        <div class="space-y-3.5">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">
+              2. Configuração TRI – Simulado SAEP
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Quadratura EAP <code class="font-mono">[-3,5; +3,5]</code> • <code class="font-mono">D = 1,702</code> • <code class="font-mono">500 + 100·θ</code>
+            </p>
+          </div>
+
+          <div>
+            <label for="calibrationScope" class="block text-xs font-semibold mb-1">
+              Amostra de Calibração dos Itens (b<sub>j</sub> e a<sub>j</sub>)
+            </label>
+            <select
+              id="calibrationScope"
+              class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-600"
+            >
+              <option value="by_course" selected>Amostra agregada por Curso (recomendado)</option>
+              <option value="all_loaded">Amostra agregada de todas as planilhas carregadas</option>
+              <option value="filtered">Apenas recorte atualmente filtrado</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="paramC" class="block text-xs font-semibold mb-1">
+                Acerto Casual (c<sub>j</sub>)
+              </label>
+              <select
+                id="paramC"
+                class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-600"
+              >
+                <option value="0.25" selected>0,25 (4 alternativas)</option>
+                <option value="0.20">0,20 (5 alternativas)</option>
+                <option value="0.333">0,33 (3 alternativas)</option>
+                <option value="0.0">0,00 (Modelo 2PL)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="infitThreshold" class="block text-xs font-semibold mb-1">
+                Alerta Infit/Outfit &gt;
+              </label>
+              <input
+                id="infitThreshold"
+                type="number"
+                step="0.05"
+                min="1.05"
+                max="2.50"
+                value="1.30"
+                class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-600"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+          Maior taxa de acerto (p<sub>j</sub>) → menor b<sub>j</sub> (mais fácil); menor taxa de acerto → maior b<sub>j</sub> (mais difícil).
+        </div>
+      </div>
+    </section>
+
+    <!-- Filtros por Curso, Turma e Busca -->
+    <section id="filtersSection" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm no-print">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div>
+          <label for="filterCurso" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Curso</label>
+          <select id="filterCurso" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs">
+            <option value="__ALL__">Todos os Cursos</option>
+          </select>
+        </div>
+        <div>
+          <label for="filterTurma" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Turma</label>
+          <select id="filterTurma" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs">
+            <option value="__ALL__">Todas as Turmas</option>
+          </select>
+        </div>
+        <div>
+          <label for="filterAvaliacao" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Avaliação</label>
+          <select id="filterAvaliacao" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs">
+            <option value="__ALL__">Todas as Avaliações</option>
+          </select>
+        </div>
+        <div>
+          <label for="searchStudent" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Buscar Aluno / Matrícula</label>
+          <input
+            id="searchStudent"
+            type="text"
+            placeholder="Nome ou matrícula..."
+            class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs"
+          />
+        </div>
+        <div>
+          <button
+            id="btnResetFilters"
+            type="button"
+            class="w-full px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          >
+            Resetar Filtros
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conteúdo Principal do Dashboard -->
+    <div id="dashboardContent" class="hidden space-y-6">
+
+      <!-- 5 Cartões de KPIs do Simulado SAEP -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total de Estudantes</div>
+          <div id="kpiStudents" class="text-2xl font-extrabold mt-1 text-slate-900 dark:text-white">0</div>
+          <div id="kpiStudentsSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 respostas válidas</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total de Turmas / Arquivos</div>
+          <div id="kpiClassesFiles" class="text-2xl font-extrabold mt-1 text-slate-900 dark:text-white">0 / 0</div>
+          <div id="kpiCoursesSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Calibração em N = 0</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Média Geral Nota TRI (SAEP)</div>
+          <div id="kpiMeanTRI" class="text-2xl font-extrabold mt-1 text-brand-700 dark:text-brand-400">0,0</div>
+          <div id="kpiThetaSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">θ médio: 0,00</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Mediana e Desvio Padrão</div>
+          <div id="kpiMedianTRI" class="text-2xl font-extrabold mt-1 text-slate-900 dark:text-white">0,0</div>
+          <div id="kpiSdSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">DP: 0,0 pts (SAEP)</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Taxa Média de Acerto (TCT)</div>
+          <div id="kpiMeanAcc" class="text-2xl font-extrabold mt-1 text-emerald-700 dark:text-emerald-400">0,0%</div>
+          <div id="kpiAlertsSub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 padrão(ões) atípico(s)</div>
+        </div>
+      </section>
+
+      <!-- Gráficos (Chart.js): Distribuição TRI + TCT vs TRI e Desempenho/Dificuldade por Item ou Eixo -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 print-break-avoid">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 id="chartLeftTitle" class="text-sm font-bold">Distribuição das Notas TRI (Simulado SAEP)</h3>
+              <p id="chartLeftSub" class="text-xs text-slate-500 dark:text-slate-400">Frequência de estudantes por faixa na escala Simulado SAEP.</p>
+            </div>
+            <select id="chartLeftMode" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium">
+              <option value="dist" selected>Distribuição Nota TRI</option>
+              <option value="tct_vs_tri">Comparação TCT vs. TRI por Turma</option>
+            </select>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chartDistribution"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 id="chartRightTitle" class="text-sm font-bold">Dificuldade Empírica (b<sub>j</sub>) e % Acerto por Item</h3>
+              <p id="chartRightSub" class="text-xs text-slate-500 dark:text-slate-400">Menor % acerto → maior dificuldade b<sub>j</sub> (mais difícil).</p>
+            </div>
+            <select id="chartRightMode" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium">
+              <option value="items" selected>Por Item (SAEP_*)</option>
+              <option value="knowledge">Por Conhecimento</option>
+              <option value="capacity">Por Capacidade</option>
+            </select>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chartItemsOrAxis"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gráfico Interativo: Curva Característica do Item (ICC – Modelo 3PL) -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm print-break-avoid">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 class="text-sm font-bold">Curva Característica do Item (ICC – Modelo 3PL)</h3>
+            <p id="iccSubtitle" class="text-xs text-slate-500 dark:text-slate-400">
+              Probabilidade de acerto P(θ) em função da proficiência na escala Simulado SAEP.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="iccItemSelector" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Item:</label>
+            <select id="iccItemSelector" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-mono font-semibold">
+            </select>
+          </div>
+        </div>
+        <div class="h-64 relative">
+          <canvas id="chartICC"></canvas>
+        </div>
+      </section>
+
+      <!-- Tabela de Itens Calibrados -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm print-break-avoid">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold">Parâmetros Empíricos dos Itens (Amostra Agregada)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Dificuldade b<sub>j</sub> calibrada pela taxa de acerto (p<sub>j</sub>) e discriminação a<sub>j</sub> pela correlação ponto-bisserial.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="sortItemsBy" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium">
+              <option value="b_desc">Mais Difíceis (b TRI ↓)</option>
+              <option value="b_asc">Mais Fáceis (b TRI ↑)</option>
+              <option value="p_asc">Menor % Acerto</option>
+              <option value="p_desc">Maior % Acerto</option>
+              <option value="a_desc">Maior Discriminação (a ↓)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th class="py-2.5 px-3">Item (ID)</th>
+                <th class="py-2.5 px-3">Capacidade</th>
+                <th class="py-2.5 px-3">Conhecimento</th>
+                <th class="py-2.5 px-3">Dific. Planilha</th>
+                <th class="py-2.5 px-3 text-right">Acertos / N (Cal.)</th>
+                <th class="py-2.5 px-3 text-right">% Acerto (p<sub>j</sub>)</th>
+                <th class="py-2.5 px-3 text-right">b<sub>j</sub> (TRI)</th>
+                <th class="py-2.5 px-3 text-right">a<sub>j</sub> (Disc.)</th>
+                <th class="py-2.5 px-3">Nível Empírico</th>
+              </tr>
+            </thead>
+            <tbody id="tableItemsBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tabela Pesquisável e Ordenável dos Estudantes -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm print-break-avoid">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold">Desempenho Individual dos Estudantes – Simulado SAEP</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Clique em um estudante para abrir o detalhamento item a item.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="sortStudentsBy" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium">
+              <option value="tri_desc">Ordenar: Nota TRI (SAEP) ↓</option>
+              <option value="tri_asc">Ordenar: Nota TRI (SAEP) ↑</option>
+              <option value="acc_desc">Ordenar: Acertos TCT ↓</option>
+              <option value="infit_desc">Ordenar: Maior Infit ↓</option>
+              <option value="name_asc">Ordenar: Nome (A–Z)</option>
+            </select>
+            <span id="rankingCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              0 estudantes
+            </span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th class="py-2.5 px-3 w-12">Pos.</th>
+                <th class="py-2.5 px-3">Estudante</th>
+                <th class="py-2.5 px-3">Turma</th>
+                <th class="py-2.5 px-3">Curso</th>
+                <th class="py-2.5 px-3 text-right">Acertos</th>
+                <th class="py-2.5 px-3 text-right">% TCT</th>
+                <th class="py-2.5 px-3 text-right">θ (EAP)</th>
+                <th class="py-2.5 px-3 text-right">EP (θ)</th>
+                <th class="py-2.5 px-3 text-right">Nota TRI (SAEP)</th>
+                <th class="py-2.5 px-3 text-right">Infit</th>
+                <th class="py-2.5 px-3 text-right">Outfit</th>
+                <th class="py-2.5 px-3">Padrão</th>
+              </tr>
+            </thead>
+            <tbody id="tableStudentsBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Detalhado por Aluno -->
+  <div id="studentModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="modalStudentName">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4">
+        <div>
+          <div id="modalStudentMeta" class="text-xs font-medium text-slate-500 dark:text-slate-400"></div>
+          <h3 id="modalStudentName" class="text-lg font-extrabold mt-0.5"></h3>
+        </div>
+        <button id="btnCloseModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer" aria-label="Fechar detalhes do estudante">
+          ✕
+        </button>
+      </div>
+      <div id="modalStudentBody" class="p-6 overflow-y-auto space-y-5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * SISTEMA DE ANÁLISE PSICOMÉTRICA TRI (3PL) – SIMULADO SAEP
+     * =========================================================================
+     */
+    const D_CONST = 1.702;
+
+    const state = {
+      files: [],          // [{ id, name, status, totalParsed, added, merged, studentsCount, itemsCount, message }]
+      records: [],        // Registros normalizados (1 resposta = 1 aluno + 1 item)
+      filters: {
+        curso: '__ALL__',
+        turma: '__ALL__',
+        avaliacao: '__ALL__',
+        search: '',
+        sortItems: 'b_desc',
+        sortStudents: 'tri_desc',
+        chartLeftMode: 'dist',
+        chartRightMode: 'items',
+        iccItemId: ''
+      },
+      params: {
+        scope: 'by_course',
+        c: 0.25,
+        infitAlert: 1.30
+      },
+      charts: {
+        left: null,
+        right: null,
+        icc: null
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // 1. UTILITÁRIOS
+    // -------------------------------------------------------------------------
+    function fmtNum(val, dec = 2) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      return Number(val).toLocaleString('pt-BR', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function fmtPct(val, dec = 1) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      return `${(Number(val) * 100).toLocaleString('pt-BR', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      })}%`;
+    }
+
+    function normalizeStr(v) {
+      return String(v ?? '').trim();
+    }
+
+    function normalizeKey(v) {
+      return normalizeStr(v)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showBanner(message, type = 'info') {
+      const banner = document.getElementById('statusBanner');
+      const textEl = document.getElementById('statusBannerText');
+      banner.classList.remove(
+        'hidden',
+        'bg-sky-50', 'border-sky-200', 'text-sky-900', 'dark:bg-sky-950/60', 'dark:border-sky-800', 'dark:text-sky-200',
+        'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/60', 'dark:border-emerald-800', 'dark:text-emerald-200',
+        'bg-amber-50', 'border-amber-200', 'text-amber-900', 'dark:bg-amber-950/60', 'dark:border-amber-800', 'dark:text-amber-200',
+        'bg-rose-50', 'border-rose-200', 'text-rose-900', 'dark:bg-rose-950/60', 'dark:border-rose-800', 'dark:text-rose-200'
+      );
+
+      const palette = {
+        info: ['bg-sky-50', 'border-sky-200', 'text-sky-900', 'dark:bg-sky-950/60', 'dark:border-sky-800', 'dark:text-sky-200'],
+        success: ['bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/60', 'dark:border-emerald-800', 'dark:text-emerald-200'],
+        warning: ['bg-amber-50', 'border-amber-200', 'text-amber-900', 'dark:bg-amber-950/60', 'dark:border-amber-800', 'dark:text-amber-200'],
+        error: ['bg-rose-50', 'border-rose-200', 'text-rose-900', 'dark:bg-rose-950/60', 'dark:border-rose-800', 'dark:text-rose-200']
+      };
+
+      banner.classList.add(...(palette[type] || palette.info));
+      textEl.textContent = message;
+    }
+
+    function parseCorrectFlag(rawDesempenho, marcacao, gabarito) {
+      const d = normalizeKey(rawDesempenho);
+      if (['1', 'acerto', 'acertou', 'correto', 'certo', 'sim', 'true', 'v', 'verdadeiro'].includes(d)) {
+        return 1;
+      }
+      if (['0', 'erro', 'errou', 'incorreto', 'errado', 'nao', 'false', 'f', 'falso'].includes(d)) {
+        return 0;
+      }
+      const m = normalizeStr(marcacao).toUpperCase();
+      const g = normalizeStr(gabarito).toUpperCase();
+      if (m && g) {
+        return m === g ? 1 : 0;
+      }
+      const num = Number(String(rawDesempenho ?? '').replace(',', '.'));
+      if (!Number.isNaN(num) && String(rawDesempenho ?? '').trim() !== '') {
+        return num > 0 ? 1 : 0;
+      }
+      return 0;
+    }
+
+    function buildRecordKey(rec) {
+      return [
+        normalizeKey(rec.matricula) || normalizeKey(rec.aluno),
+        normalizeKey(rec.turma),
+        normalizeKey(rec.itemId),
+        normalizeKey(rec.avaliacao)
+      ].join('||');
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. LEITURA ROBUSTA DE ARQUIVOS (.xlsx, .xls, .csv, HTML em .xls)
+    // -------------------------------------------------------------------------
+    function readFileAsArrayBuffer(file) {
+      return new Promise((resolve, reject) => {
+        if (typeof file.arrayBuffer === 'function') {
+          file.arrayBuffer().then(resolve, reject);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('Falha ao ler arquivo com FileReader.'));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    function readFileAsText(file, encoding = 'utf-8') {
+      return new Promise((resolve, reject) => {
+        if (typeof file.text === 'function' && encoding === 'utf-8') {
+          file.text().then(resolve, reject);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ''));
+        reader.onerror = () => reject(reader.error || new Error('Falha ao ler texto do arquivo.'));
+        reader.readAsText(file, encoding);
+      });
+    }
+
+    /**
+     * Fallback nativo caso o arquivo seja um CSV/TSV ou uma tabela HTML salva com extensão .xls
+     */
+    function fallbackTextToRows(text) {
+      const trimmed = String(text || '').trim();
+      if (!trimmed) return [];
+
+      // Se parecer HTML (muito comum em exportações .xls antigas)
+      if (/<table[\s>]|<tr[\s>]|<html[\s>]/i.test(trimmed)) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(trimmed, 'text/html');
+        const trs = Array.from(doc.querySelectorAll('tr'));
+        if (trs.length > 0) {
+          return trs.map(tr => Array.from(tr.querySelectorAll('th, td')).map(cell => cell.textContent.trim()));
+        }
+      }
+
+      // Detecta delimitador (; , \t) pela primeira linha não vazia
+      const lines = trimmed.split(/\r?\n/).filter(l => l.trim() !== '');
+      if (!lines.length) return [];
+      const firstLine = lines[0];
+      const semiCount = (firstLine.match(/;/g) || []).length;
+      const commaCount = (firstLine.match(/,/g) || []).length;
+      const tabCount = (firstLine.match(/\t/g) || []).length;
+
+      let delim = ';';
+      if (tabCount >= semiCount && tabCount >= commaCount && tabCount > 0) delim = '\t';
+      else if (commaCount > semiCount) delim = ',';
+
+      return lines.map(line => {
+        const cells = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === delim && !inQuotes) {
+            cells.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        cells.push(cur.trim());
+        return cells;
+      });
+    }
+
+    function findHeaderRowIndex(rows) {
+      const markers = [
+        'aluno', 'identificador', 'marcacao respondente', 'marcação respondente',
+        'gabarito', 'turma', 'curso', 'desempenho'
+      ];
+      let bestIdx = 0;
+      let bestScore = -1;
+
+      const limit = Math.min(rows.length, 25);
+      for (let i = 0; i < limit; i++) {
+        const row = rows[i] || [];
+        const cells = row.map(c => normalizeKey(c));
+        let score = 0;
+        for (const m of markers) {
+          if (cells.some(cell => cell.includes(normalizeKey(m)))) score++;
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    function mapColumnIndices(headerRow) {
+      const map = {};
+      headerRow.forEach((col, idx) => {
+        const key = normalizeKey(col);
+        if (!key) return;
+
+        if (key === 'dr' || key.includes('diretoria')) map.dr = idx;
+        else if (key === 'escola' || key.includes('unidade')) map.escola = idx;
+        else if (key === 'turno') map.turno = idx;
+        else if (key === 'turma') map.turma = idx;
+        else if (key === 'curso') map.curso = idx;
+        else if (key === 'avaliacao') map.avaliacao = idx;
+        else if (key === 'aluno' || key.includes('estudante') || key.includes('nome')) {
+          if (map.aluno === undefined) map.aluno = idx;
+        } else if (key.includes('matricula') || key === 'ra') {
+          map.matricula = idx;
+        } else if (key === 'desempenho' || key === 'acertou' || key === 'correto') {
+          map.desempenho = idx;
+        } else if (key.includes('tempo')) {
+          map.tempo = idx;
+        } else if (key === 'identificador' || key === 'item' || key === 'questao' || key === 'codigo') {
+          if (map.itemId === undefined) map.itemId = idx;
+        } else if (key.includes('capacidade')) {
+          map.capacidade = idx;
+        } else if (key.includes('conhecimento') || key.includes('conteudo') || key.includes('eixo')) {
+          map.conhecimento = idx;
+        } else if (key.includes('dificuldade')) {
+          map.dificuldade = idx;
+        } else if (key.includes('marcacao') || key.includes('resposta')) {
+          map.marcacao = idx;
+        } else if (key.includes('gabarito')) {
+          map.gabarito = idx;
+        } else if (key === 'acerto' || key === 'score' || key === 'pontos' || key === 'x') {
+          if (map.scoreDirect === undefined) map.scoreDirect = idx;
+        }
+      });
+      return map;
+    }
+
+    function isBlockStudentLayout(rows) {
+      let alunoHeaders = 0;
+      let hasIdentificador = false;
+      for (const r of rows) {
+        if (!r || !r.length) continue;
+        if (normalizeKey(r[0]) === 'aluno') alunoHeaders++;
+        if (r.some(cell => normalizeKey(cell) === 'identificador')) hasIdentificador = true;
+      }
+      return alunoHeaders >= 2 && hasIdentificador;
+    }
+
+    function parseBlockStudentLayout(rows, fileName) {
+      const out = [];
+      let currentMeta = null;
+      let currentColMap = null;
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i] || [];
+        const c0 = normalizeKey(r[0]);
+
+        if (c0 === 'aluno') {
+          const next = rows[i + 1] || [];
+          currentMeta = {
+            aluno: normalizeStr(next[0]),
+            matricula: normalizeStr(next[1]),
+            tempo: normalizeStr(next[5] ?? '')
+          };
+          currentColMap = null;
+          i++;
+          continue;
+        }
+
+        if (r.some(cell => normalizeKey(cell) === 'identificador')) {
+          currentColMap = mapColumnIndices(r);
+          continue;
+        }
+
+        if (currentMeta && currentMeta.aluno && currentColMap) {
+          const itemId = normalizeStr(r[currentColMap.itemId ?? 0]);
+          if (!itemId || normalizeKey(itemId).startsWith('total')) continue;
+
+          const desempenhoRaw = currentColMap.desempenho !== undefined ? r[currentColMap.desempenho] : '';
+          const marcacao = currentColMap.marcacao !== undefined ? r[currentColMap.marcacao] : '';
+          const gabarito = currentColMap.gabarito !== undefined ? r[currentColMap.gabarito] : '';
+          const correct = parseCorrectFlag(desempenhoRaw, marcacao, gabarito);
+
+          const rawCap = currentColMap.capacidade !== undefined ? normalizeStr(r[currentColMap.capacidade]) : '';
+          const capShort = rawCap ? rawCap.split('-')[0].trim() : 'Geral';
+
+          out.push({
+            dr: '',
+            escola: '',
+            turno: '',
+            turma: 'Turma Única (Bloco)',
+            curso: 'Curso Técnico (Bloco)',
+            avaliacao: fileName,
+            aluno: currentMeta.aluno,
+            matricula: currentMeta.matricula,
+            tempo: currentMeta.tempo,
+            itemId,
+            capacidade: capShort || 'Geral',
+            capacidadeFull: rawCap || capShort || 'Geral',
+            conhecimento: currentColMap.conhecimento !== undefined ? (normalizeStr(r[currentColMap.conhecimento]) || 'Não informado') : 'Não informado',
+            dificuldadePlanilha: currentColMap.dificuldade !== undefined ? (normalizeStr(r[currentColMap.dificuldade]) || 'Não informada') : 'Não informada',
+            marcacao: normalizeStr(marcacao),
+            gabarito: normalizeStr(gabarito),
+            correct,
+            sourceFile: fileName
+          });
+        }
+      }
+      return out;
+    }
+
+    function parseFlatTableLayout(rows, fileName) {
+      const headerIdx = findHeaderRowIndex(rows);
+      const headerRow = rows[headerIdx] || [];
+      const colMap = mapColumnIndices(headerRow);
+      const out = [];
+
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i] || [];
+        if (!r.length || r.every(cell => normalizeStr(cell) === '')) continue;
+
+        const aluno = colMap.aluno !== undefined ? normalizeStr(r[colMap.aluno]) : '';
+        const itemId = colMap.itemId !== undefined ? normalizeStr(r[colMap.itemId]) : '';
+        if (!aluno || !itemId) continue;
+
+        const desempenhoRaw = colMap.desempenho !== undefined
+          ? r[colMap.desempenho]
+          : (colMap.scoreDirect !== undefined ? r[colMap.scoreDirect] : '');
+        const marcacao = colMap.marcacao !== undefined ? r[colMap.marcacao] : '';
+        const gabarito = colMap.gabarito !== undefined ? r[colMap.gabarito] : '';
+        const correct = parseCorrectFlag(desempenhoRaw, marcacao, gabarito);
+
+        const rawCap = colMap.capacidade !== undefined ? normalizeStr(r[colMap.capacidade]) : '';
+        const capShort = rawCap ? rawCap.split('-')[0].trim() : 'Geral';
+
+        out.push({
+          dr: colMap.dr !== undefined ? normalizeStr(r[colMap.dr]) : '',
+          escola: colMap.escola !== undefined ? normalizeStr(r[colMap.escola]) : '',
+          turno: colMap.turno !== undefined ? (normalizeStr(r[colMap.turno]) || 'Não informado') : 'Não informado',
+          turma: colMap.turma !== undefined ? (normalizeStr(r[colMap.turma]) || 'Turma não informada') : 'Turma não informada',
+          curso: colMap.curso !== undefined ? (normalizeStr(r[colMap.curso]) || 'Curso não informado') : 'Curso não informado',
+          avaliacao: colMap.avaliacao !== undefined ? (normalizeStr(r[colMap.avaliacao]) || fileName) : fileName,
+          aluno,
+          matricula: colMap.matricula !== undefined ? normalizeStr(r[colMap.matricula]) : '',
+          tempo: colMap.tempo !== undefined ? normalizeStr(r[colMap.tempo]) : '',
+          itemId,
+          capacidade: capShort || 'Geral',
+          capacidadeFull: rawCap || capShort || 'Geral',
+          conhecimento: colMap.conhecimento !== undefined ? (normalizeStr(r[colMap.conhecimento]) || 'Não informado') : 'Não informado',
+          dificuldadePlanilha: colMap.dificuldade !== undefined ? (normalizeStr(r[colMap.dificuldade]) || 'Não informada') : 'Não informada',
+          marcacao: normalizeStr(marcacao),
+          gabarito: normalizeStr(gabarito),
+          correct,
+          sourceFile: fileName
+        });
+      }
+      return out;
+    }
+
+    function extractRecordsFromRowsList(rowsList, fileName) {
+      let collected = [];
+      for (const rows of rowsList) {
+        if (!rows || rows.length < 2) continue;
+        const parsed = isBlockStudentLayout(rows)
+          ? parseBlockStudentLayout(rows, fileName)
+          : parseFlatTableLayout(rows, fileName);
+        if (parsed.length > 0) {
+          collected = collected.concat(parsed);
+        }
+      }
+      return collected;
+    }
+
+    async function parseSingleFile(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      let rowsList = [];
+      let usedFallback = false;
+
+      if (typeof XLSX !== 'undefined' && XLSX && typeof XLSX.read === 'function') {
+        try {
+          const buf = await readFileAsArrayBuffer(file);
+          const wb = XLSX.read(buf, { type: 'array', raw: false });
+          if (wb && Array.isArray(wb.SheetNames) && wb.SheetNames.length > 0) {
+            rowsList = wb.SheetNames.map(sheetName =>
+              XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: false, defval: '' })
+            );
+          }
+        } catch (xlsxErr) {
+          // Tenta fallback nativo para CSV/TSV ou HTML disfarçado de .xls
+          const txt = await readFileAsText(file, 'utf-8');
+          const fallbackRows = fallbackTextToRows(txt);
+          if (fallbackRows.length >= 2) {
+            rowsList = [fallbackRows];
+            usedFallback = true;
+          } else {
+            throw new Error(`Falha ao ler planilha (${xlsxErr.message || 'formato não reconhecido'}).`);
+          }
+        }
+      } else {
+        // Fallback sem SheetJS se extensão for CSV/TSV/TXT ou HTML
+        if (['csv', 'tsv', 'txt', 'xls', 'xlsx'].includes(ext)) {
+          const txt = await readFileAsText(file, 'utf-8');
+          const fallbackRows = fallbackTextToRows(txt);
+          if (fallbackRows.length >= 2) {
+            rowsList = [fallbackRows];
+            usedFallback = true;
+          } else if (typeof XLSX === 'undefined') {
+            throw new Error('Biblioteca SheetJS (XLSX) não carregou pela rede e o arquivo não é CSV/HTML legível.');
+          }
+        } else {
+          throw new Error('Biblioteca SheetJS (XLSX) não disponível neste ambiente.');
+        }
+      }
+
+      const records = extractRecordsFromRowsList(rowsList, file.name);
+      if (!records.length) {
+        throw new Error('Nenhuma linha válida de aluno + item encontrada na planilha.');
+      }
+
+      const uniqueStudents = new Set(
+        records.map(r => `${normalizeKey(r.matricula) || normalizeKey(r.aluno)}||${normalizeKey(r.turma)}`)
+      ).size;
+      const uniqueItems = new Set(records.map(r => r.itemId)).size;
+
+      return { records, uniqueStudents, uniqueItems, usedFallback };
+    }
+
+    function ingestFileRecords(fileId, fileName, records, uniqueStudents, uniqueItems, usedFallback) {
+      const existingMap = new Map();
+      state.records.forEach((rec, idx) => existingMap.set(buildRecordKey(rec), idx));
+
+      let added = 0;
+      let merged = 0;
+
+      for (const rawRec of records) {
+        const rec = { ...rawRec, fileId };
+        const key = buildRecordKey(rec);
+        if (existingMap.has(key)) {
+          state.records[existingMap.get(key)] = { ...state.records[existingMap.get(key)], ...rec };
+          merged++;
+        } else {
+          existingMap.set(key, state.records.length);
+          state.records.push(rec);
+          added++;
+        }
+      }
+
+      state.files.push({
+        id: fileId,
+        name: fileName,
+        status: 'ok',
+        totalParsed: records.length,
+        added,
+        merged,
+        studentsCount: uniqueStudents,
+        itemsCount: uniqueItems,
+        message: usedFallback ? 'Lido via fallback CSV/HTML' : `${uniqueStudents} alunos • ${uniqueItems} itens`
+      });
+    }
+
+    async function handleFilesUpload(fileList) {
+      const filesArr = Array.from(fileList || []);
+      if (!filesArr.length) return;
+
+      const summaries = [];
+      let hasError = false;
+      let hasSuccess = false;
+
+      for (const file of filesArr) {
+        const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        try {
+          const parsed = await parseSingleFile(file);
+          ingestFileRecords(
+            fileId,
+            file.name,
+            parsed.records,
+            parsed.uniqueStudents,
+            parsed.uniqueItems,
+            parsed.usedFallback
+          );
+          hasSuccess = true;
+          summaries.push(`✓ ${file.name}: ${parsed.uniqueStudents} aluno(s), ${parsed.uniqueItems} item(ns), ${parsed.records.length} resposta(s).`);
+        } catch (err) {
+          hasError = true;
+          const errMsg = err && err.message ? err.message : 'Erro desconhecido ao processar o arquivo.';
+          state.files.push({
+            id: fileId,
+            name: file.name,
+            status: 'error',
+            totalParsed: 0,
+            added: 0,
+            merged: 0,
+            studentsCount: 0,
+            itemsCount: 0,
+            message: errMsg
+          });
+          summaries.push(`✕ ${file.name}: ${errMsg}`);
+        }
+      }
+
+      syncFilterOptions();
+      renderAll();
+
+      const bannerType = hasError ? (hasSuccess ? 'warning' : 'error') : 'success';
+      showBanner(summaries.join('\n'), bannerType);
+    }
+
+    function removeUploadedFile(fileId) {
+      const target = state.files.find(f => f.id === fileId);
+      state.files = state.files.filter(f => f.id !== fileId);
+      state.records = state.records.filter(r => r.fileId !== fileId);
+      syncFilterOptions();
+      renderAll();
+      if (target) {
+        showBanner(`Item "${target.name}" removido da sessão.`, 'info');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. MOTOR PSICOMÉTRICO TRI (3PL + EAP [-3,5; +3,5] + INFIT/OUTFIT)
+    // -------------------------------------------------------------------------
+    function getFilteredRecords() {
+      return state.records.filter(r => {
+        if (state.filters.curso !== '__ALL__' && r.curso !== state.filters.curso) return false;
+        if (state.filters.turma !== '__ALL__' && r.turma !== state.filters.turma) return false;
+        if (state.filters.avaliacao !== '__ALL__' && r.avaliacao !== state.filters.avaliacao) return false;
+        if (state.filters.search) {
+          const q = normalizeKey(state.filters.search);
+          const matchName = normalizeKey(r.aluno).includes(q);
+          const matchMat = normalizeKey(r.matricula).includes(q);
+          if (!matchName && !matchMat) return false;
+        }
+        return true;
+      });
+    }
+
+    function getCalibrationPool(filteredRecords) {
+      if (state.params.scope === 'filtered') {
+        return filteredRecords.length ? filteredRecords : state.records;
+      }
+      if (state.params.scope === 'by_course') {
+        const activeCourse = state.filters.curso !== '__ALL__'
+          ? state.filters.curso
+          : (filteredRecords[0]?.curso || '');
+        if (activeCourse) {
+          const byCourse = state.records.filter(r => r.curso === activeCourse);
+          if (byCourse.length) return byCourse;
+        }
+      }
+      return state.records;
+    }
+
+    /**
+     * Calibra dificuldade empírica b_j e discriminação empírica a_j na amostra agregada:
+     * - Maior taxa de acerto (p_j) -> menor b_j (mais fácil)
+     * - Menor taxa de acerto (p_j) -> maior b_j (mais difícil)
+     */
+    function calibrateItems(calibrationPool) {
+      const byItem = new Map();
+      const studentTotals = new Map();
+
+      for (const rec of calibrationPool) {
+        const sKey = `${normalizeKey(rec.matricula) || normalizeKey(rec.aluno)}||${normalizeKey(rec.turma)}||${normalizeKey(rec.avaliacao)}`;
+        if (!studentTotals.has(sKey)) studentTotals.set(sKey, { sum: 0, count: 0 });
+        const st = studentTotals.get(sKey);
+        st.sum += rec.correct;
+        st.count++;
+      }
+
+      const rates = Array.from(studentTotals.values()).map(s => s.count > 0 ? s.sum / s.count : 0);
+      const meanRate = rates.reduce((a, b) => a + b, 0) / (rates.length || 1);
+      const sdRate = Math.sqrt(rates.reduce((a, b) => a + Math.pow(b - meanRate, 2), 0) / (rates.length || 1)) || 0.15;
+
+      for (const rec of calibrationPool) {
+        if (!byItem.has(rec.itemId)) {
+          byItem.set(rec.itemId, {
+            itemId: rec.itemId,
+            capacidade: rec.capacidade,
+            capacidadeFull: rec.capacidadeFull,
+            conhecimento: rec.conhecimento,
+            dificuldadePlanilha: rec.dificuldadePlanilha,
+            n: 0,
+            correctSum: 0,
+            hitRates: []
+          });
+        }
+        const entry = byItem.get(rec.itemId);
+        entry.n++;
+        entry.correctSum += rec.correct;
+        if (rec.correct === 1) {
+          const sKey = `${normalizeKey(rec.matricula) || normalizeKey(rec.aluno)}||${normalizeKey(rec.turma)}||${normalizeKey(rec.avaliacao)}`;
+          const st = studentTotals.get(sKey);
+          entry.hitRates.push(st && st.count > 0 ? st.sum / st.count : meanRate);
+        }
+      }
+
+      const rawItems = [];
+      for (const entry of byItem.values()) {
+        const p = entry.n > 0 ? entry.correctSum / entry.n : 0;
+        const pAdj = (entry.correctSum + 0.5) / (entry.n + 1);
+        const logit = Math.log(pAdj / (1 - pAdj));
+        // Logito invertido: p alto => logit alto => rawB baixo (mais fácil); p baixo => rawB alto (mais difícil)
+        rawItems.push({ ...entry, p, rawB: -logit });
+      }
+
+      const bRawList = rawItems.map(x => x.rawB);
+      const meanB = bRawList.reduce((a, b) => a + b, 0) / (bRawList.length || 1);
+      const sdB = Math.sqrt(bRawList.reduce((a, b) => a + Math.pow(b - meanB, 2), 0) / (bRawList.length || 1)) || 1;
+
+      const calibratedMap = new Map();
+      for (const item of rawItems) {
+        const b = Math.max(-3.0, Math.min(3.0, ((item.rawB - meanB) / sdB) * 1.15));
+
+        let a = 1.0;
+        if (item.hitRates.length > 0 && item.p > 0.02 && item.p < 0.98) {
+          const mean1 = item.hitRates.reduce((s, v) => s + v, 0) / item.hitRates.length;
+          const rPbis = ((mean1 - meanRate) / sdRate) * Math.sqrt(item.p / (1 - item.p));
+          const rClamped = Math.max(0.15, Math.min(0.88, rPbis));
+          a = Math.max(0.45, Math.min(2.40, rClamped / Math.sqrt(1 - rClamped * rClamped)));
+        } else {
+          const pSafe = Math.max(0.05, Math.min(0.95, item.p));
+          a = Math.max(0.45, Math.min(1.80, 0.70 + Math.sqrt(pSafe * (1 - pSafe)) * 1.8));
+        }
+
+        let empLabel = 'Média';
+        if (b <= -0.60) empLabel = 'Fácil';
+        else if (b >= 0.60) empLabel = 'Difícil';
+
+        calibratedMap.set(item.itemId, {
+          itemId: item.itemId,
+          capacidade: item.capacidade,
+          capacidadeFull: item.capacidadeFull,
+          conhecimento: item.conhecimento,
+          dificuldadePlanilha: item.dificuldadePlanilha,
+          nCal: item.n,
+          correctSumCal: item.correctSum,
+          pCal: item.p,
+          b,
+          a,
+          empLabel
+        });
+      }
+
+      return calibratedMap;
+    }
+
+    function prob3PL(theta, a, b, c) {
+      const z = -D_CONST * a * (theta - b);
+      const expVal = Math.exp(Math.max(-30, Math.min(30, z)));
+      return c + (1 - c) / (1 + expVal);
+    }
+
+    /**
+     * Estimação EAP em grade de quadratura [-3,5; +3,5] com priori normal padrão N(0, 1)
+     */
+    function estimateStudentEAP(responses, calibratedItems, cParam) {
+      const validResp = responses
+        .map(r => ({ rec: r, item: calibratedItems.get(r.itemId) }))
+        .filter(x => Boolean(x.item));
+
+      if (!validResp.length) {
+        return { theta: 0, se: 1, notaSAEP: 500, infit: 1, outfit: 1, validResp: [] };
+      }
+
+      const gridPoints = 71;
+      const minT = -3.5;
+      const maxT = 3.5;
+      const step = (maxT - minT) / (gridPoints - 1);
+
+      const thetas = [];
+      const posteriors = [];
+      let normConst = 0;
+
+      for (let g = 0; g < gridPoints; g++) {
+        const th = minT + g * step;
+        const prior = Math.exp(-0.5 * th * th) / Math.sqrt(2 * Math.PI);
+        let lik = 1.0;
+
+        for (const { rec, item } of validResp) {
+          const p = Math.max(1e-6, Math.min(1 - 1e-6, prob3PL(th, item.a, item.b, cParam)));
+          lik *= rec.correct === 1 ? p : (1 - p);
+        }
+
+        const post = prior * lik;
+        thetas.push(th);
+        posteriors.push(post);
+        normConst += post;
+      }
+
+      if (normConst <= 0 || !Number.isFinite(normConst)) {
+        const acc = validResp.reduce((s, x) => s + x.rec.correct, 0) / validResp.length;
+        const fallbackTheta = Math.max(-3.5, Math.min(3.5, (acc - 0.5) * 3.2));
+        return {
+          theta: fallbackTheta,
+          se: 0.5,
+          notaSAEP: 500 + 100 * fallbackTheta,
+          infit: 1.0,
+          outfit: 1.0,
+          validResp
+        };
+      }
+
+      let eapTheta = 0;
+      for (let g = 0; g < gridPoints; g++) {
+        eapTheta += thetas[g] * (posteriors[g] / normConst);
+      }
+
+      let eapVar = 0;
+      for (let g = 0; g < gridPoints; g++) {
+        eapVar += Math.pow(thetas[g] - eapTheta, 2) * (posteriors[g] / normConst);
+      }
+
+      const se = Math.sqrt(Math.max(0.02, eapVar));
+      const notaSAEP = 500 + 100 * eapTheta;
+
+      let numInfit = 0;
+      let denInfit = 0;
+      let sumOutfit = 0;
+
+      for (const { rec, item } of validResp) {
+        const p = Math.max(0.01, Math.min(0.99, prob3PL(eapTheta, item.a, item.b, cParam)));
+        const varItem = Math.max(0.005, p * (1 - p));
+        const zSq = Math.pow(rec.correct - p, 2) / varItem;
+        numInfit += zSq * varItem;
+        denInfit += varItem;
+        sumOutfit += zSq;
+      }
+
+      const infit = denInfit > 0 ? numInfit / denInfit : 1.0;
+      const outfit = validResp.length > 0 ? sumOutfit / validResp.length : 1.0;
+
+      return { theta: eapTheta, se, notaSAEP, infit, outfit, validResp };
+    }
+
+    function computeAnalysis() {
+      const filteredRecords = getFilteredRecords();
+      const calibrationPool = getCalibrationPool(filteredRecords);
+      const calibratedItems = calibrateItems(calibrationPool);
+      const cParam = state.params.c;
+
+      const calStudentsSet = new Set(
+        calibrationPool.map(r => `${normalizeKey(r.matricula) || normalizeKey(r.aluno)}||${normalizeKey(r.turma)}||${normalizeKey(r.avaliacao)}`)
+      );
+
+      const studentGroups = new Map();
+      for (const rec of filteredRecords) {
+        const key = [
+          normalizeKey(rec.matricula) || normalizeKey(rec.aluno),
+          normalizeKey(rec.turma),
+          normalizeKey(rec.avaliacao)
+        ].join('||');
+
+        if (!studentGroups.has(key)) {
+          studentGroups.set(key, {
+            key,
+            aluno: rec.aluno,
+            matricula: rec.matricula,
+            turma: rec.turma,
+            curso: rec.curso,
+            turno: rec.turno,
+            escola: rec.escola,
+            avaliacao: rec.avaliacao,
+            tempo: rec.tempo,
+            responses: []
+          });
+        }
+        studentGroups.get(key).responses.push(rec);
+      }
+
+      const students = [];
+      for (const grp of studentGroups.values()) {
+        const totalItems = grp.responses.length;
+        const correctCount = grp.responses.reduce((s, r) => s + r.correct, 0);
+        const accRate = totalItems > 0 ? correctCount / totalItems : 0;
+        const tri = estimateStudentEAP(grp.responses, calibratedItems, cParam);
+        const isAtipico = tri.infit > state.params.infitAlert || tri.outfit > state.params.infitAlert;
+
+        students.push({
+          ...grp,
+          totalItems,
+          correctCount,
+          accRate,
+          theta: tri.theta,
+          se: tri.se,
+          notaSAEP: tri.notaSAEP,
+          infit: tri.infit,
+          outfit: tri.outfit,
+          isAtipico,
+          enrichedResponses: tri.validResp.map(({ rec, item }) => ({
+            ...rec,
+            b: item.b,
+            a: item.a,
+            pCal: item.pCal,
+            empLabel: item.empLabel
+          }))
+        });
+      }
+
+      students.sort((a, b) => b.notaSAEP - a.notaSAEP || b.correctCount - a.correctCount);
+      students.forEach((st, idx) => { st.rank = idx + 1; });
+
+      const itemsList = Array.from(calibratedItems.values());
+      const uniqueClasses = new Set(students.map(s => `${normalizeKey(s.turma)}||${normalizeKey(s.curso)}`)).size;
+      const uniqueCourses = new Set(students.map(s => s.curso).filter(Boolean)).size;
+      const okFilesCount = state.files.filter(f => f.status === 'ok').length;
+
+      // Estatísticas de turmas para comparação TCT vs TRI
+      const classMap = new Map();
+      for (const st of students) {
+        const cKey = st.turma || 'Turma não informada';
+        if (!classMap.has(cKey)) classMap.set(cKey, { turma: cKey, students: [] });
+        classMap.get(cKey).students.push(st);
+      }
+      const classesSummary = Array.from(classMap.values()).map(c => {
+        const n = c.students.length || 1;
+        return {
+          turma: c.turma,
+          n: c.students.length,
+          meanTRI: c.students.reduce((s, x) => s + x.notaSAEP, 0) / n,
+          meanAcc: c.students.reduce((s, x) => s + x.accRate, 0) / n
+        };
+      }).sort((a, b) => b.meanTRI - a.meanTRI);
+
+      // Estatísticas por Conhecimento e Capacidade
+      const groupByField = (field) => {
+        const m = new Map();
+        for (const rec of filteredRecords) {
+          const key = rec[field] || 'Não informado';
+          if (!m.has(key)) m.set(key, { label: key, total: 0, correct: 0, bSum: 0, bCount: 0 });
+          const entry = m.get(key);
+          entry.total++;
+          entry.correct += rec.correct;
+          const cal = calibratedItems.get(rec.itemId);
+          if (cal) {
+            entry.bSum += cal.b;
+            entry.bCount++;
+          }
+        }
+        return Array.from(m.values()).map(x => ({
+          label: x.label,
+          accRate: x.total > 0 ? x.correct / x.total : 0,
+          meanB: x.bCount > 0 ? x.bSum / x.bCount : 0
+        })).sort((a, b) => b.accRate - a.accRate);
+      };
+
+      const knowledgeSummary = groupByField('conhecimento');
+      const capacitySummary = groupByField('capacidade');
+
+      // KPIs: Total de Estudantes, Total de Turmas/Arquivos, Média Geral TRI, Mediana & DP, Taxa Média TCT
+      const totalStudents = students.length;
+      const notasSorted = students.map(s => s.notaSAEP).sort((a, b) => a - b);
+      const meanTRI = totalStudents > 0 ? notasSorted.reduce((s, v) => s + v, 0) / totalStudents : 0;
+      const medianTRI = totalStudents === 0
+        ? 0
+        : (totalStudents % 2 === 1
+          ? notasSorted[Math.floor(totalStudents / 2)]
+          : (notasSorted[totalStudents / 2 - 1] + notasSorted[totalStudents / 2]) / 2);
+      const sdTRI = totalStudents > 0
+        ? Math.sqrt(notasSorted.reduce((s, v) => s + Math.pow(v - meanTRI, 2), 0) / totalStudents)
+        : 0;
+      const meanTheta = totalStudents > 0 ? students.reduce((s, x) => s + x.theta, 0) / totalStudents : 0;
+      const meanAcc = filteredRecords.length > 0
+        ? filteredRecords.reduce((s, r) => s + r.correct, 0) / filteredRecords.length
+        : 0;
+      const alertCount = students.filter(s => s.isAtipico).length;
+
+      return {
+        filteredRecords,
+        calibrationStudentsCount: calStudentsSet.size,
+        students,
+        itemsList,
+        classesSummary,
+        knowledgeSummary,
+        capacitySummary,
+        kpis: {
+          totalStudents,
+          totalClasses: uniqueClasses,
+          filesCount: okFilesCount,
+          uniqueCourses,
+          meanTRI,
+          medianTRI,
+          sdTRI,
+          meanTheta,
+          meanAcc,
+          alertCount
+        }
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. RENDERIZAÇÃO DE UI, FILTROS, GRÁFICOS E TABELAS
+    // -------------------------------------------------------------------------
+    function syncFilterOptions() {
+      const cursos = [...new Set(state.records.map(r => r.curso).filter(Boolean))].sort();
+      const turmas = [...new Set(state.records.map(r => r.turma).filter(Boolean))].sort();
+      const avaliacoes = [...new Set(state.records.map(r => r.avaliacao).filter(Boolean))].sort();
+
+      populateSelect('filterCurso', cursos, 'Todos os Cursos', state.filters.curso);
+      populateSelect('filterTurma', turmas, 'Todas as Turmas', state.filters.turma);
+      populateSelect('filterAvaliacao', avaliacoes, 'Todas as Avaliações', state.filters.avaliacao);
+    }
+
+    function populateSelect(id, values, allLabel, currentVal) {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      sel.innerHTML = `<option value="__ALL__">${allLabel}</option>`;
+      for (const v of values) {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        if (v === currentVal) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      if (!values.includes(currentVal)) sel.value = '__ALL__';
+    }
+
+    function renderUploadedFiles() {
+      const container = document.getElementById('uploadedFilesContainer');
+      const list = document.getElementById('uploadedFilesList');
+      if (!state.files.length) {
+        container.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      container.classList.remove('hidden');
+      list.innerHTML = state.files.map(f => {
+        const isErr = f.status === 'error';
+        const pillClass = isErr
+          ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+          : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200';
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border ${pillClass}">
+            <span>${isErr ? '⚠️' : '📄'}</span>
+            <span class="font-semibold">${escapeHtml(f.name)}</span>
+            <span class="opacity-75">(${escapeHtml(f.message)})</span>
+            <button
+              type="button"
+              data-remove-file="${escapeHtml(f.id)}"
+              class="ml-1 opacity-70 hover:opacity-100 font-bold cursor-pointer"
+              title="Remover arquivo"
+              aria-label="Remover ${escapeHtml(f.name)}"
+            >✕</button>
+          </span>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderUploadedFiles();
+
+      const hasData = state.records.length > 0;
+      document.getElementById('btnClearAll').disabled = !hasData && state.files.length === 0;
+      document.getElementById('btnExportCSV').disabled = !hasData;
+      document.getElementById('btnExportJSON').disabled = !hasData;
+      document.getElementById('btnPrint').disabled = !hasData;
+      document.getElementById('filtersSection').classList.toggle('hidden', !hasData);
+      document.getElementById('dashboardContent').classList.toggle('hidden', !hasData);
+
+      if (!hasData) return;
+
+      const analysis = computeAnalysis();
+      renderKPIs(analysis);
+      renderItemsTable(analysis.itemsList);
+      renderStudentsTable(analysis.students);
+      renderCharts(analysis);
+    }
+
+    function renderKPIs(analysis) {
+      const { kpis, filteredRecords, calibrationStudentsCount } = analysis;
+      document.getElementById('kpiStudents').textContent = kpis.totalStudents;
+      document.getElementById('kpiStudentsSub').textContent = `${filteredRecords.length} resposta(s) no recorte`;
+      document.getElementById('kpiClassesFiles').textContent = `${kpis.totalClasses} / ${kpis.filesCount}`;
+      document.getElementById('kpiCoursesSub').textContent = `${kpis.uniqueCourses} curso(s) • Calibração N=${calibrationStudentsCount}`;
+      document.getElementById('kpiMeanTRI').textContent = fmtNum(kpis.meanTRI, 1);
+      document.getElementById('kpiThetaSub').textContent = `θ médio: ${kpis.meanTheta >= 0 ? '+' : ''}${fmtNum(kpis.meanTheta, 2)}`;
+      document.getElementById('kpiMedianTRI').textContent = fmtNum(kpis.medianTRI, 1);
+      document.getElementById('kpiSdSub').textContent = `DP: ${fmtNum(kpis.sdTRI, 1)} pts (Simulado SAEP)`;
+      document.getElementById('kpiMeanAcc').textContent = fmtPct(kpis.meanAcc, 1);
+      document.getElementById('kpiAlertsSub').textContent = `${kpis.alertCount} padrão(ões) atípico(s)`;
+    }
+
+    function renderItemsTable(itemsList) {
+      const tbody = document.getElementById('tableItemsBody');
+      const sorted = [...itemsList];
+      const sorters = {
+        b_desc: (a, b) => b.b - a.b,
+        b_asc: (a, b) => a.b - b.b,
+        p_asc: (a, b) => a.pCal - b.pCal,
+        p_desc: (a, b) => b.pCal - a.pCal,
+        a_desc: (a, b) => b.a - a.a
+      };
+      sorted.sort(sorters[state.filters.sortItems] || sorters.b_desc);
+
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-500">Nenhum item calibrado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sorted.map(it => {
+        let badge = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+        if (it.empLabel === 'Fácil') badge = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+        else if (it.empLabel === 'Difícil') badge = 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+
+        return `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+            <td class="py-2.5 px-3 font-mono font-semibold">${escapeHtml(it.itemId)}</td>
+            <td class="py-2.5 px-3">${escapeHtml(it.capacidade)}</td>
+            <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(it.conhecimento)}</td>
+            <td class="py-2.5 px-3 text-slate-500 dark:text-slate-400">${escapeHtml(it.dificuldadePlanilha)}</td>
+            <td class="py-2.5 px-3 text-right">${it.correctSumCal}/${it.nCal}</td>
+            <td class="py-2.5 px-3 text-right font-semibold">${fmtPct(it.pCal, 1)}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">${it.b >= 0 ? '+' : ''}${fmtNum(it.b, 2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono">${fmtNum(it.a, 2)}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badge}">${it.empLabel}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStudentsTable(students) {
+      const tbody = document.getElementById('tableStudentsBody');
+      document.getElementById('rankingCountBadge').textContent = `${students.length} estudante(s)`;
+
+      if (!students.length) {
+        tbody.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-slate-500">Nenhum estudante encontrado para o filtro atual.</td></tr>`;
+        return;
+      }
+
+      const sorted = [...students];
+      const sorters = {
+        tri_desc: (a, b) => b.notaSAEP - a.notaSAEP || b.correctCount - a.correctCount,
+        tri_asc: (a, b) => a.notaSAEP - b.notaSAEP || a.correctCount - b.correctCount,
+        acc_desc: (a, b) => b.correctCount - a.correctCount || b.notaSAEP - a.notaSAEP,
+        infit_desc: (a, b) => b.infit - a.infit,
+        name_asc: (a, b) => a.aluno.localeCompare(b.aluno, 'pt-BR')
+      };
+      sorted.sort(sorters[state.filters.sortStudents] || sorters.tri_desc);
+
+      tbody.innerHTML = sorted.map(st => {
+        const infitAlert = st.infit > state.params.infitAlert;
+        const outfitAlert = st.outfit > state.params.infitAlert;
+        const statusBadge = st.isAtipico
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Atípico</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Coerente</span>`;
+
+        return `
+          <tr data-student-key="${escapeHtml(st.key)}" class="hover:bg-brand-50/60 dark:hover:bg-slate-800/60 cursor-pointer transition">
+            <td class="py-2.5 px-3 font-bold text-slate-500">${st.rank}º</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">
+              ${escapeHtml(st.aluno)}
+              ${st.matricula ? `<span class="block text-[10px] font-normal text-slate-400">Mat.: ${escapeHtml(st.matricula)}</span>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(st.turma)}</td>
+            <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(st.curso)}</td>
+            <td class="py-2.5 px-3 text-right">${st.correctCount}/${st.totalItems}</td>
+            <td class="py-2.5 px-3 text-right">${fmtPct(st.accRate, 1)}</td>
+            <td class="py-2.5 px-3 text-right font-mono">${st.theta >= 0 ? '+' : ''}${fmtNum(st.theta, 2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-slate-500">${fmtNum(st.se, 2)}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-brand-700 dark:text-brand-400">${fmtNum(st.notaSAEP, 1)}</td>
+            <td class="py-2.5 px-3 text-right font-mono ${infitAlert ? 'text-amber-600 dark:text-amber-400 font-bold' : ''}">${fmtNum(st.infit, 2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono ${outfitAlert ? 'text-amber-600 dark:text-amber-400 font-bold' : ''}">${fmtNum(st.outfit, 2)}</td>
+            <td class="py-2.5 px-3">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      window.__studentsByKey = new Map(students.map(s => [s.key, s]));
+    }
+
+    function renderCharts(analysis) {
+      window.__latestAnalysis = analysis;
+      renderLeftChart();
+      renderRightChart();
+      renderICCChart();
+    }
+
+    function renderLeftChart() {
+      const analysis = window.__latestAnalysis;
+      if (!analysis) return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
+      const tickColor = isDark ? '#cbd5e1' : '#334155';
+      const ctx = document.getElementById('chartDistribution').getContext('2d');
+      if (state.charts.left) state.charts.left.destroy();
+
+      if (state.filters.chartLeftMode === 'tct_vs_tri') {
+        document.getElementById('chartLeftTitle').textContent = 'Comparação TCT (% Acerto) vs. TRI (Simulado SAEP)';
+        document.getElementById('chartLeftSub').textContent = 'Média por turma na escala Simulado SAEP e percentual bruto.';
+        const topC = analysis.classesSummary.slice(0, 10);
+
+        state.charts.left = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: topC.map(c => c.turma),
+            datasets: [
+              {
+                label: 'Nota TRI (Simulado SAEP)',
+                data: topC.map(c => Number(c.meanTRI.toFixed(1))),
+                backgroundColor: 'rgba(2, 132, 199, 0.82)',
+                borderRadius: 6,
+                yAxisID: 'y'
+              },
+              {
+                label: '% Acerto (TCT)',
+                data: topC.map(c => Number((c.meanAcc * 100).toFixed(1))),
+                backgroundColor: 'rgba(16, 185, 129, 0.72)',
+                borderRadius: 6,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+              y: { position: 'left', min: 200, max: 800, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+              y1: { position: 'right', min: 0, max: 100, ticks: { color: tickColor, font: { size: 10 }, callback: v => `${v}%` }, grid: { drawOnChartArea: false } }
+            }
+          }
+        });
+      } else {
+        document.getElementById('chartLeftTitle').textContent = 'Distribuição das Notas TRI (Simulado SAEP)';
+        document.getElementById('chartLeftSub').textContent = 'Quantidade de estudantes por faixa de nota TRI (Simulado SAEP).';
+
+        const bins = [
+          { label: '< 350', min: -Infinity, max: 350, count: 0 },
+          { label: '350–399', min: 350, max: 400, count: 0 },
+          { label: '400–449', min: 400, max: 450, count: 0 },
+          { label: '450–499', min: 450, max: 500, count: 0 },
+          { label: '500–549', min: 500, max: 550, count: 0 },
+          { label: '≥ 550', min: 550, max: Infinity, count: 0 }
+        ];
+        for (const st of analysis.students) {
+          const b = bins.find(x => st.notaSAEP >= x.min && st.notaSAEP < x.max);
+          if (b) b.count++;
+        }
+
+        state.charts.left = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: bins.map(b => b.label),
+            datasets: [{
+              label: 'Estudantes',
+              data: bins.map(b => b.count),
+              backgroundColor: 'rgba(3, 105, 161, 0.82)',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+              y: { beginAtZero: true, ticks: { color: tickColor, font: { size: 10 }, precision: 0 }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderRightChart() {
+      const analysis = window.__latestAnalysis;
+      if (!analysis) return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
+      const tickColor = isDark ? '#cbd5e1' : '#334155';
+      const ctx = document.getElementById('chartItemsOrAxis').getContext('2d');
+      if (state.charts.right) state.charts.right.destroy();
+
+      const mode = state.filters.chartRightMode;
+
+      if (mode === 'knowledge' || mode === 'capacity') {
+        const list = mode === 'knowledge' ? analysis.knowledgeSummary : analysis.capacitySummary;
+        document.getElementById('chartRightTitle').textContent = mode === 'knowledge'
+          ? 'Taxa de Acerto por Conhecimento (%)'
+          : 'Taxa de Acerto por Capacidade (%)';
+        document.getElementById('chartRightSub').textContent = 'Desempenho médio na amostra filtrada.';
+
+        state.charts.right = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: list.slice(0, 8).map(x => x.label.length > 26 ? `${x.label.slice(0, 26)}…` : x.label),
+            datasets: [{
+              label: '% Acerto',
+              data: list.slice(0, 8).map(x => Number((x.accRate * 100).toFixed(1))),
+              backgroundColor: 'rgba(14, 165, 233, 0.80)',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { min: 0, max: 100, ticks: { color: tickColor, font: { size: 10 }, callback: v => `${v}%` }, grid: { color: gridColor } },
+              y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+      } else {
+        document.getElementById('chartRightTitle').textContent = 'Dificuldade Empírica (b_j) e % Acerto por Item';
+        document.getElementById('chartRightSub').textContent = 'Ordenado do mais difícil (maior b_j) ao mais fácil (menor b_j).';
+
+        const orderedItems = [...analysis.itemsList].sort((a, b) => b.b - a.b).slice(0, 15);
+        state.charts.right = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: orderedItems.map(it => it.itemId),
+            datasets: [
+              {
+                label: 'Dificuldade b_j (TRI)',
+                data: orderedItems.map(it => Number(it.b.toFixed(2))),
+                backgroundColor: 'rgba(225, 29, 72, 0.72)',
+                borderRadius: 5,
+                yAxisID: 'y'
+              },
+              {
+                label: '% Acerto (p_j)',
+                data: orderedItems.map(it => Number((it.pCal * 100).toFixed(1))),
+                backgroundColor: 'rgba(2, 132, 199, 0.72)',
+                borderRadius: 5,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tickColor, font: { size: 10 } } } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 9 } }, grid: { display: false } },
+              y: { position: 'left', ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+              y1: { position: 'right', min: 0, max: 100, ticks: { color: tickColor, font: { size: 10 }, callback: v => `${v}%` }, grid: { drawOnChartArea: false } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderICCChart() {
+      const analysis = window.__latestAnalysis;
+      const sel = document.getElementById('iccItemSelector');
+      if (!analysis || !analysis.itemsList.length || !sel) return;
+
+      const sortedItems = [...analysis.itemsList].sort((a, b) => a.itemId.localeCompare(b.itemId));
+      if (!sortedItems.some(it => it.itemId === state.filters.iccItemId)) {
+        state.filters.iccItemId = sortedItems[0].itemId;
+      }
+
+      sel.innerHTML = sortedItems.map(it =>
+        `<option value="${escapeHtml(it.itemId)}" ${it.itemId === state.filters.iccItemId ? 'selected' : ''}>${escapeHtml(it.itemId)} (b=${it.b >= 0 ? '+' : ''}${fmtNum(it.b, 2)} | ${fmtPct(it.pCal, 0)})</option>`
+      ).join('');
+
+      const item = sortedItems.find(it => it.itemId === state.filters.iccItemId) || sortedItems[0];
+      document.getElementById('iccSubtitle').textContent =
+        `${item.itemId} • Acerto empírico: ${fmtPct(item.pCal, 1)} (${item.correctSumCal}/${item.nCal}) • Dificuldade b = ${item.b >= 0 ? '+' : ''}${fmtNum(item.b, 2)} • Discriminação a = ${fmtNum(item.a, 2)} • c = ${fmtNum(state.params.c, 2)}`;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
+      const tickColor = isDark ? '#cbd5e1' : '#334155';
+
+      const labels = [];
+      const probs = [];
+      for (let score = 150; score <= 850; score += 25) {
+        const theta = (score - 500) / 100;
+        labels.push(`${score}`);
+        probs.push(Number((prob3PL(theta, item.a, item.b, state.params.c) * 100).toFixed(1)));
+      }
+
+      const ctx = document.getElementById('chartICC').getContext('2d');
+      if (state.charts.icc) state.charts.icc.destroy();
+
+      state.charts.icc = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: `P(Acerto) — ${item.itemId}`,
+            data: probs,
+            borderColor: 'rgba(2, 132, 199, 1)',
+            backgroundColor: 'rgba(2, 132, 199, 0.14)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { title: { display: true, text: 'Nota TRI – Simulado SAEP (500 + 100·θ)', color: tickColor, font: { size: 10 } }, ticks: { color: tickColor, font: { size: 10 }, maxTicksLimit: 11 }, grid: { display: false } },
+            y: { min: 0, max: 100, ticks: { color: tickColor, font: { size: 10 }, callback: v => `${v}%` }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. MODAL INDIVIDUAL DO ALUNO
+    // -------------------------------------------------------------------------
+    function openStudentModal(studentKey) {
+      const st = window.__studentsByKey?.get(studentKey);
+      if (!st) return;
+
+      document.getElementById('modalStudentName').textContent = `${st.rank}º — ${st.aluno}`;
+      document.getElementById('modalStudentMeta').textContent =
+        `Turma: ${st.turma} • Curso: ${st.curso} • Avaliação: ${st.avaliacao}`;
+
+      const rowsHtml = st.enrichedResponses.map(r => {
+        const hit = r.correct === 1;
+        return `
+          <tr class="border-b border-slate-100 dark:border-slate-800/60">
+            <td class="py-2 px-2.5 font-mono font-semibold">${escapeHtml(r.itemId)}</td>
+            <td class="py-2 px-2.5">${escapeHtml(r.capacidade)}</td>
+            <td class="py-2 px-2.5 text-slate-600 dark:text-slate-300">${escapeHtml(r.conhecimento)}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${r.b >= 0 ? '+' : ''}${fmtNum(r.b, 2)} (${r.empLabel})</td>
+            <td class="py-2 px-2.5 text-right">${fmtPct(r.pCal, 1)}</td>
+            <td class="py-2 px-2.5 text-center font-mono">${escapeHtml(r.marcacao || '—')} / ${escapeHtml(r.gabarito || '—')}</td>
+            <td class="py-2 px-2.5 text-right font-bold ${hit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              ${hit ? '✓ Acerto' : '✕ Erro'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('modalStudentBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Nota TRI (Simulado SAEP)</div>
+            <div class="text-lg font-extrabold text-brand-700 dark:text-brand-300 mt-0.5">${fmtNum(st.notaSAEP, 1)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">θ (EAP) ± EP</div>
+            <div class="text-lg font-bold mt-0.5">${st.theta >= 0 ? '+' : ''}${fmtNum(st.theta, 2)} <span class="text-xs font-normal text-slate-400">±${fmtNum(st.se, 2)}</span></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Acertos TCT</div>
+            <div class="text-lg font-bold mt-0.5">${st.correctCount}/${st.totalItems} <span class="text-xs font-normal text-slate-400">(${fmtPct(st.accRate, 1)})</span></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Infit / Outfit</div>
+            <div class="text-lg font-mono font-bold mt-0.5">${fmtNum(st.infit, 2)} / ${fmtNum(st.outfit, 2)}</div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500">
+                <th class="py-2 px-2.5">Item</th>
+                <th class="py-2 px-2.5">Cap.</th>
+                <th class="py-2 px-2.5">Conhecimento</th>
+                <th class="py-2 px-2.5 text-right">Dific. b (TRI)</th>
+                <th class="py-2 px-2.5 text-right">% Acerto</th>
+                <th class="py-2 px-2.5 text-center">Marc. / Gab.</th>
+                <th class="py-2 px-2.5 text-right">Resultado</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('studentModal').classList.remove('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. EXPORTAÇÃO CSV / JSON E DADOS DE EXEMPLO (2 TURMAS)
+    // -------------------------------------------------------------------------
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportResultsCSV() {
+      const analysis = computeAnalysis();
+      const header = [
+        'Posicao', 'Aluno', 'Matricula', 'Turma', 'Curso',
+        'Acertos', 'Total_Itens', 'Pct_Acerto', 'Theta_EAP', 'EP_Theta',
+        'Nota_TRI_Simulado_SAEP', 'Infit', 'Outfit', 'Padrao_Atipico'
+      ];
+      const lines = [header.join(';')];
+
+      for (const s of analysis.students) {
+        lines.push([
+          s.rank,
+          `"${String(s.aluno).replace(/"/g, '""')}"`,
+          `"${String(s.matricula).replace(/"/g, '""')}"`,
+          `"${String(s.turma).replace(/"/g, '""')}"`,
+          `"${String(s.curso).replace(/"/g, '""')}"`,
+          s.correctCount,
+          s.totalItems,
+          (s.accRate * 100).toFixed(2).replace('.', ','),
+          s.theta.toFixed(4).replace('.', ','),
+          s.se.toFixed(4).replace('.', ','),
+          s.notaSAEP.toFixed(2).replace('.', ','),
+          s.infit.toFixed(3).replace('.', ','),
+          s.outfit.toFixed(3).replace('.', ','),
+          s.isAtipico ? 'SIM' : 'NAO'
+        ].join(';'));
+      }
+
+      downloadFile('\uFEFF' + lines.join('\n'), 'analise_tri_simulado_saep.csv', 'text/csv;charset=utf-8;');
+    }
+
+    function exportResultsJSON() {
+      const analysis = computeAnalysis();
+      const payload = {
+        avaliacao: 'Simulado SAEP',
+        geradoEm: new Date().toISOString(),
+        parametrosTRI: {
+          modelo: '3PL',
+          quadraturaEAP: [-3.5, 3.5],
+          escalaNotaTRI: '500 + 100 * theta',
+          D: D_CONST,
+          c: state.params.c,
+          escopoCalibracao: state.params.scope
+        },
+        kpis: analysis.kpis,
+        itensCalibrados: analysis.itemsList,
+        estudantes: analysis.students.map(({ enrichedResponses, responses, ...rest }) => rest)
+      };
+      downloadFile(JSON.stringify(payload, null, 2), 'analise_tri_simulado_saep.json', 'application/json;charset=utf-8;');
+    }
+
+    function loadSampleTwoClasses() {
+      const items = [
+        { id: 'SAEP_98700', cap: 'C1', know: 'Softwares de escritório', dif: 'Difícil', pBase: 0.12 },
+        { id: 'SAEP_98602', cap: 'C1', know: 'Softwares de escritório', dif: 'Médio', pBase: 0.22 },
+        { id: 'SAEP_82062', cap: 'C1', know: 'Softwares de escritório', dif: 'Fácil', pBase: 0.35 },
+        { id: 'SAEP_96085', cap: 'C4', know: 'Metodologias ágeis e tradicionais', dif: 'Fácil', pBase: 0.42 },
+        { id: 'SAEP_98693', cap: 'C1', know: 'Softwares de escritório', dif: 'Médio', pBase: 0.50 },
+        { id: 'SAEP_96552', cap: 'C4', know: 'Metodologias ágeis e tradicionais', dif: 'Médio', pBase: 0.58 },
+        { id: 'SAEP_95633', cap: 'C1', know: 'Software e hardware de jogos', dif: 'Médio', pBase: 0.68 },
+        { id: 'SAEP_95639', cap: 'C1', know: 'Software e hardware de jogos', dif: 'Fácil', pBase: 0.78 }
+      ];
+
+      const sampleStudents = [
+        { nome: 'TAYLANNY VITÓRIA ALMEIDA DE OLIVEIRA', turma: 'JOGOS-2A', hits: 7 },
+        { nome: 'ENDELLY GABRIELLY SANTOS DINIZ', turma: 'JOGOS-2A', hits: 6 },
+        { nome: 'GLEIDSON OLIVEIRA CAMPOS', turma: 'JOGOS-2A', hits: 5 },
+        { nome: 'JOÃO ANTONIO ROSARIO RIBEIRO', turma: 'JOGOS-2A', hits: 4 },
+        { nome: 'LUCAS CRUVINEL DE SOUZA OLIVEIRA', turma: 'JOGOS-2A', hits: 2 },
+        { nome: 'MARIANA LIMA DOS SANTOS', turma: 'JOGOS-2B', hits: 6 },
+        { nome: 'RAFAEL OLIVEIRA COSTA', turma: 'JOGOS-2B', hits: 5 },
+        { nome: 'BEATRIZ ALVES FERREIRA', turma: 'JOGOS-2B', hits: 4 },
+        { nome: 'GABRIEL HENRIQUE SOUZA', turma: 'JOGOS-2B', hits: 3 },
+        { nome: 'CAMILA PEREIRA ROCHA', turma: 'JOGOS-2B', hits: 2 }
+      ];
+
+      const records = [];
+      const orderByEasiness = [...items.keys()].sort((i, j) => items[j].pBase - items[i].pBase);
+
+      sampleStudents.forEach((st, idx) => {
+        const hitSet = new Set();
+        for (let k = 0; k < st.hits; k++) hitSet.add(orderByEasiness[k]);
+
+        items.forEach((it, itemIdx) => {
+          const isHit = hitSet.has(itemIdx) ? 1 : 0;
+          records.push({
+            dr: 'DR Exemplo',
+            escola: 'EE Técnica Simulado SAEP',
+            turno: st.turma.endsWith('A') ? 'Manhã' : 'Tarde',
+            turma: st.turma,
+            curso: 'Técnico em Programação de Jogos Digitais',
+            avaliacao: 'Simulado SAEP – Ciclo 2',
+            aluno: st.nome,
+            matricula: `SAEP${String(idx + 1).padStart(3, '0')}`,
+            tempo: '00:38:00',
+            itemId: it.id,
+            capacidade: it.cap,
+            capacidadeFull: it.cap,
+            conhecimento: it.know,
+            dificuldadePlanilha: it.dif,
+            marcacao: isHit ? 'A' : 'C',
+            gabarito: 'A',
+            correct: isHit,
+            sourceFile: 'Exemplo_Simulado_SAEP_2_Turmas.xlsx'
+          });
+        });
+      });
+
+      const fileId = `sample-${Date.now()}`;
+      ingestFileRecords(fileId, 'Exemplo_Simulado_SAEP_2_Turmas.xlsx', records, sampleStudents.length, items.length, false);
+      syncFilterOptions();
+      renderAll();
+      showBanner('Exemplo carregado com 2 turmas (JOGOS-2A e JOGOS-2B, 10 alunos, 8 itens). Você pode enviar seus próprios arquivos .xlsx, .xls ou .csv a qualquer momento!', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. EVENTOS E INICIALIZAÇÃO
+    // -------------------------------------------------------------------------
+    function initTheme() {
+      const saved = localStorage.getItem('saep_tri_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const useDark = saved ? saved === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', useDark);
+      document.getElementById('themeIcon').textContent = useDark ? '☀️' : '🌙';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('saep_tri_theme', isDark ? 'dark' : 'light');
+        document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        if (state.records.length > 0) renderAll();
+      });
+
+      document.getElementById('btnCloseBanner').addEventListener('click', () => {
+        document.getElementById('statusBanner').classList.add('hidden');
+      });
+
+      const fileInput = document.getElementById('fileInput');
+      const dropZone = document.getElementById('dropZone');
+
+      fileInput.addEventListener('change', e => {
+        handleFilesUpload(e.target.files);
+        fileInput.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach(evName => {
+        dropZone.addEventListener(evName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('dropzone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evName => {
+        dropZone.addEventListener(evName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('dropzone-active');
+        });
+      });
+
+      dropZone.addEventListener('drop', e => {
+        const dtFiles = e.dataTransfer?.files;
+        if (dtFiles && dtFiles.length) handleFilesUpload(dtFiles);
+      });
+
+      document.getElementById('btnLoadSample').addEventListener('click', loadSampleTwoClasses);
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        state.files = [];
+        state.records = [];
+        renderAll();
+        showBanner('Sessão limpa. Pronto para novo upload.', 'info');
+      });
+
+      document.getElementById('calibrationScope').addEventListener('change', e => {
+        state.params.scope = e.target.value;
+        if (state.records.length > 0) renderAll();
+      });
+
+      document.getElementById('paramC').addEventListener('change', e => {
+        state.params.c = parseFloat(e.target.value);
+        if (state.records.length > 0) renderAll();
+      });
+
+      document.getElementById('infitThreshold').addEventListener('change', e => {
+        const val = parseFloat(e.target.value);
+        if (!Number.isNaN(val) && val >= 1.0) {
+          state.params.infitAlert = val;
+          if (state.records.length > 0) renderAll();
+        }
+      });
+
+      ['filterCurso', 'filterTurma', 'filterAvaliacao'].forEach(id => {
+        document.getElementById(id).addEventListener('change', e => {
+          const mapKey = {
+            filterCurso: 'curso',
+            filterTurma: 'turma',
+            filterAvaliacao: 'avaliacao'
+          };
+          state.filters[mapKey[id]] = e.target.value;
+          renderAll();
+        });
+      });
+
+      document.getElementById('searchStudent').addEventListener('input', e => {
+        state.filters.search = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('btnResetFilters').addEventListener('click', () => {
+        state.filters.curso = '__ALL__';
+        state.filters.turma = '__ALL__';
+        state.filters.avaliacao = '__ALL__';
+        state.filters.search = '';
+        document.getElementById('searchStudent').value = '';
+        syncFilterOptions();
+        renderAll();
+      });
+
+      document.getElementById('uploadedFilesList').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-remove-file]');
+        if (btn) removeUploadedFile(btn.getAttribute('data-remove-file'));
+      });
+
+      document.getElementById('chartLeftMode').addEventListener('change', e => {
+        state.filters.chartLeftMode = e.target.value;
+        renderLeftChart();
+      });
+
+      document.getElementById('chartRightMode').addEventListener('change', e => {
+        state.filters.chartRightMode = e.target.value;
+        renderRightChart();
+      });
+
+      document.getElementById('iccItemSelector').addEventListener('change', e => {
+        state.filters.iccItemId = e.target.value;
+        renderICCChart();
+      });
+
+      document.getElementById('sortItemsBy').addEventListener('change', e => {
+        state.filters.sortItems = e.target.value;
+        if (state.records.length > 0) renderAll();
+      });
+
+      document.getElementById('sortStudentsBy').addEventListener('change', e => {
+        state.filters.sortStudents = e.target.value;
+        if (state.records.length > 0) renderAll();
+      });
+
+      document.getElementById('tableStudentsBody').addEventListener('click', e => {
+        const row = e.target.closest('tr[data-student-key]');
+        if (row) openStudentModal(row.getAttribute('data-student-key'));
+      });
+
+      document.getElementById('btnCloseModal').addEventListener('click', () => {
+        document.getElementById('studentModal').classList.add('hidden');
+      });
+
+      document.getElementById('studentModal').addEventListener('click', e => {
+        if (e.target.id === 'studentModal') {
+          document.getElementById('studentModal').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('btnExportCSV').addEventListener('click', exportResultsCSV);
+      document.getElementById('btnExportJSON').addEventListener('click', exportResultsJSON);
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+    });
+  </script>
+</body>
+</html>
